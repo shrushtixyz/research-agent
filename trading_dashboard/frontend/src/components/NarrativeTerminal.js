@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 const TREND_LABEL = {
   rising: '↑ rising',
@@ -25,6 +25,35 @@ function ConfidenceMeter({ confidence, trend, delta }) {
   );
 }
 
+function NarrativeDropdown({ label, items, variant = '' }) {
+  const [open, setOpen] = useState(false);
+  if (!items?.length) return null;
+
+  return (
+    <div className={`narrative-dropdown ${variant}`.trim()}>
+      <button
+        type="button"
+        className={`narrative-dropdown-trigger ${open ? 'open' : ''}`}
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+      >
+        <span className="col-label">{label}</span>
+        <span className="narrative-dropdown-count">{items.length}</span>
+        <span className="narrative-dropdown-chevron" aria-hidden>
+          {open ? '−' : '+'}
+        </span>
+      </button>
+      {open && (
+        <ul className="narrative-dropdown-panel">
+          {items.map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function NarrativeHero({ narrative }) {
   if (!narrative) return null;
 
@@ -41,31 +70,14 @@ export function NarrativeHero({ narrative }) {
         <span className="why-now-label">Why now</span>
         <p>{narrative.why_now}</p>
       </div>
-      <div className="narrative-columns">
-        <div className="narrative-col">
-          <span className="col-label">Supporting evidence</span>
-          <ul>
-            {(narrative.evidence || []).map((e, i) => (
-              <li key={i}>{e}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="narrative-col beneficiaries">
-          <span className="col-label">Likely beneficiaries</span>
-          <ul>
-            {(narrative.beneficiaries || []).map((b, i) => (
-              <li key={i}>{b}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="narrative-col losers">
-          <span className="col-label">Likely losers</span>
-          <ul>
-            {(narrative.losers || []).map((l, i) => (
-              <li key={i}>{l}</li>
-            ))}
-          </ul>
-        </div>
+      <div className="narrative-dropdowns">
+        <NarrativeDropdown label="Supporting evidence" items={narrative.evidence} />
+        <NarrativeDropdown
+          label="Likely beneficiaries"
+          items={narrative.beneficiaries}
+          variant="beneficiaries"
+        />
+        <NarrativeDropdown label="Likely losers" items={narrative.losers} variant="losers" />
       </div>
     </section>
   );

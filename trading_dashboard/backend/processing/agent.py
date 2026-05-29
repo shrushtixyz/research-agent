@@ -1317,6 +1317,24 @@ class SignalExtractionAgent:
         "watch": 1,
     }
 
+    NARRATIVE_EXEC_SUMMARY: Dict[str, str] = {
+        "physical_buildout_bottleneck": (
+            "AI buildout is hitting physical bottlenecks before markets have fully priced them."
+        ),
+        "energy_inventory_crisis": (
+            "Macro supply stress and inflation risk are building faster than markets reflect."
+        ),
+        "memory_trade_unwind": (
+            "The crowded memory trade is fading while platform and interconnect names look stronger."
+        ),
+        "industrial_divergence": (
+            "Industrial weakness is diverging from AI semis — a late-cycle warning sign."
+        ),
+        "financial_rails_handoff": (
+            "Agentic AI is accelerating a shift toward crypto and onchain financial rails."
+        ),
+    }
+
     def build_narrative_engine(
         self,
         ingest_text: str,
@@ -1678,7 +1696,7 @@ class SignalExtractionAgent:
         """Thesis OS brief: narratives → causal chain → layered signals."""
         research = self.get_all_ticker_research()
         dashboard = self.get_latest_dashboard() or {}
-        sources = self._recent_ingest_sources(limit=3)
+        sources = []
         latest_text = self._latest_ingest_text()
 
         positions = [
@@ -1704,10 +1722,12 @@ class SignalExtractionAgent:
             positions, opportunities, macro_risks, narratives, latest_text, research
         )
 
-        summary = self._build_brief_summary(positions, opportunities, macro_risks)
-        if narrative_engine.get("primary_narrative"):
-            pn = narrative_engine["primary_narrative"]
-            summary = f"{pn['title']} — {pn.get('why_now', summary)}"
+        summary = self._build_brief_summary(
+            positions,
+            opportunities,
+            macro_risks,
+            primary_narrative=narrative_engine.get("primary_narrative"),
+        )
 
         brief_date = self._format_brief_date()
 
@@ -1931,38 +1951,49 @@ class SignalExtractionAgent:
         positions: List[Dict[str, Any]],
         opportunities: List[Dict[str, Any]],
         macro_risks: List[Dict[str, Any]],
+        primary_narrative: Optional[Dict[str, Any]] = None,
     ) -> str:
-        if not positions and not macro_risks:
+        if not positions and not macro_risks and not primary_narrative:
             return (
                 "Drop a research transcript above to populate your briefing — "
                 "positions, opportunities, and macro risks will surface automatically."
             )
 
-        parts: List[str] = []
-        critical = sum(1 for m in macro_risks if m.get("severity") == "critical")
-        if critical:
-            parts.append(
-                f"{critical} critical macro signal{'s' if critical > 1 else ''} active."
+        theme: Optional[str] = None
+        if primary_narrative:
+            theme = self.NARRATIVE_EXEC_SUMMARY.get(primary_narrative.get("id", ""))
+            if not theme:
+                theme = primary_narrative.get("title", "").rstrip(".")
+        elif macro_risks:
+            theme = "Macro and portfolio signals are active across your coverage."
+
+        conviction = sum(
+            1 for p in positions if p.get("status") in ("intact", "opportunity")
+        )
+        watch = sum(
+            1 for p in positions if p.get("status") in ("watch", "weakening", "broken")
+        )
+        opp_count = len(opportunities)
+
+        rollup_parts: List[str] = []
+        if conviction:
+            rollup_parts.append(
+                f"{conviction} conviction pick{'s' if conviction != 1 else ''}"
+            )
+        if watch:
+            rollup_parts.append(f"{watch} to watch")
+        if opp_count:
+            rollup_parts.append(
+                f"{opp_count} new setup{'s' if opp_count != 1 else ''}"
             )
 
-        weakening = [p for p in positions if p.get("status") in ("weakening", "broken")]
-        if weakening:
-            tickers = ", ".join(p["ticker"] for p in weakening)
-            parts.append(
-                f"{len(weakening)} position thesis{'es' if len(weakening) > 1 else ''} "
-                f"under pressure ({tickers})."
-            )
-
-        intact = [p for p in positions if p.get("status") == "intact"]
-        if intact and not weakening:
-            parts.append(f"{len(intact)} core thesis{'es' if len(intact) > 1 else ''} holding intact.")
-
-        if opportunities:
-            parts.append(
-                f"{len(opportunities)} asymmetric opportunit{'ies' if len(opportunities) > 1 else 'y'} flagged."
-            )
-
-        return " ".join(parts) if parts else "Research processed — review positions below."
+        if theme and rollup_parts:
+            return f"{theme} — {', '.join(rollup_parts)}."
+        if theme:
+            return f"{theme}."
+        if rollup_parts:
+            return f"{' · '.join(rollup_parts).capitalize()}."
+        return "Research processed — review positions below."
 
     def _build_opportunities(
         self,

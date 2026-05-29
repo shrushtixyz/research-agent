@@ -207,7 +207,11 @@ function Dashboard() {
 
       {error && <div className="dashboard-error">{error}</div>}
 
-      <ResearchHome brief={brief} onSelectTicker={handleSelectTicker} />
+      <ResearchHome
+        brief={brief}
+        research={research}
+        onSelectTicker={handleSelectTicker}
+      />
 
       <div className="markets-toggle-wrap">
         <button

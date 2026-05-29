@@ -30,6 +30,98 @@ const LAYER_TITLES = {
   watch: 'Weak signals',
 };
 
+const CONVICTION_STATUSES = new Set(['intact', 'opportunity']);
+const CONVICTION_SIDES = new Set(['long', 'trim']);
+
+function buildPageSummary(brief, research = {}) {
+  const convictionScores = new Map();
+  const watchTickers = new Set();
+
+  const addConviction = (ticker, score = 0) => {
+    if (!ticker) return;
+    watchTickers.delete(ticker);
+    convictionScores.set(ticker, Math.max(convictionScores.get(ticker) || 0, score));
+  };
+
+  const addWatch = (ticker) => {
+    if (!ticker || convictionScores.has(ticker)) return;
+    watchTickers.add(ticker);
+  };
+
+  for (const position of brief?.positions || []) {
+    const score = research[position.ticker]?.conviction || 0;
+    if (CONVICTION_STATUSES.has(position.status)) {
+      addConviction(position.ticker, score);
+    } else {
+      addWatch(position.ticker);
+    }
+  }
+
+  for (const opportunity of brief?.opportunities || []) {
+    for (const stock of opportunity.stocks || []) {
+      if (CONVICTION_SIDES.has(stock.side)) {
+        addConviction(stock.ticker, research[stock.ticker]?.conviction || 50);
+      } else {
+        addWatch(stock.ticker);
+      }
+    }
+  }
+
+  for (const item of brief?.signal_layers?.actionable || []) {
+    if (item.type === 'position' && item.ticker) {
+      addConviction(item.ticker, research[item.ticker]?.conviction || 0);
+    }
+  }
+
+  for (const item of brief?.signal_layers?.watch || []) {
+    if (item.type === 'position' && item.ticker) {
+      addWatch(item.ticker);
+    }
+  }
+
+  const conviction = [...convictionScores.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([ticker]) => ticker);
+
+  const watch = [...watchTickers];
+
+  return { conviction, watch };
+}
+
+export function PageSummaryStrip({ brief, research, onSelectTicker, embedded = false }) {
+  const { conviction, watch } = buildPageSummary(brief, research);
+  if (!conviction.length && !watch.length) return null;
+
+  const renderNames = (tickers) =>
+    tickers.map((ticker) => (
+      <button
+        key={ticker}
+        type="button"
+        className="page-summary-name"
+        onClick={() => onSelectTicker?.(ticker)}
+      >
+        {ticker}
+      </button>
+    ));
+
+  return (
+    <div className={`page-summary-strip ${embedded ? 'page-summary-strip-embedded' : ''}`}>
+      {conviction.length > 0 && (
+        <div className="page-summary-group">
+          <span className="page-summary-label">Conviction</span>
+          <div className="page-summary-names">{renderNames(conviction)}</div>
+        </div>
+      )}
+      {watch.length > 0 && (
+        <div className="page-summary-group">
+          <span className="page-summary-label">Watch</span>
+          <div className="page-summary-names">{renderNames(watch)}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Pill({ config }) {
   if (!config) return null;
   return <span className={`research-pill ${config.className}`}>{config.label}</span>;
@@ -357,21 +449,27 @@ function SignalLayerSection({ layerKey, items, primaryNarrativeId }) {
   );
 }
 
-function ResearchBriefBlock({ header }) {
-  if (!header?.summary && !header?.date && !header?.sources?.length) return null;
+function ResearchBriefBlock({ header, pageBrief, research, onSelectTicker }) {
+  const hasBrief = header?.summary || header?.date;
+  const { conviction, watch } = buildPageSummary(pageBrief || {}, research);
+  const hasSummaryStrip = conviction.length > 0 || watch.length > 0;
+
+  if (!hasBrief && !hasSummaryStrip) return null;
 
   return (
     <div className="research-brief-header">
-      <div className="brief-meta">
-        {header.date && <span>{header.date}</span>}
-        {header.sources?.map((s, i) => (
-          <React.Fragment key={i}>
-            <span className="brief-dot" />
-            <span>{s}</span>
-          </React.Fragment>
-        ))}
-      </div>
-      {header.summary && <p className="brief-summary">{header.summary}</p>}
+      {header?.date && (
+        <div className="brief-meta">
+          <span>{header.date}</span>
+        </div>
+      )}
+      {header?.summary && <p className="brief-summary">{header.summary}</p>}
+      <PageSummaryStrip
+        brief={pageBrief}
+        research={research}
+        onSelectTicker={onSelectTicker}
+        embedded
+      />
     </div>
   );
 }
@@ -418,7 +516,7 @@ function OpportunitiesSection({ opportunities, onSelectTicker }) {
   );
 }
 
-export default function ResearchHome({ brief, onSelectTicker }) {
+export default function ResearchHome({ brief, research = {}, onSelectTicker }) {
   const data = brief || {
     brief: { date: '', sources: [], summary: '' },
     narrative_engine: {},
@@ -439,7 +537,12 @@ export default function ResearchHome({ brief, onSelectTicker }) {
 
   return (
     <div className="research-home analyst-terminal">
-      <ResearchBriefBlock header={headerBrief} />
+      <ResearchBriefBlock
+        header={headerBrief}
+        pageBrief={data}
+        research={research}
+        onSelectTicker={onSelectTicker}
+      />
 
       <NarrativeHero narrative={primary} />
 

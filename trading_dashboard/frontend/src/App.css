@@ -69,6 +69,63 @@ body {
   color: var(--text-muted);
 }
 
+.page-summary-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.page-summary-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+.page-summary-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  min-width: 4.75rem;
+}
+
+.page-summary-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.85rem;
+}
+
+.page-summary-name {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--text);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1.3;
+}
+
+.page-summary-name:hover {
+  color: var(--text-secondary);
+}
+
+.research-brief-header .page-summary-strip-embedded {
+  margin-top: 0.85rem;
+  margin-bottom: 0;
+  padding-top: 0.85rem;
+  padding-bottom: 0;
+  border-bottom: none;
+  border-top: 1px solid var(--border);
+}
+
 /* Analyst terminal — narrative engine */
 .analyst-terminal {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -155,6 +212,71 @@ body {
 
 .why-now-inline {
   margin-bottom: 0.45rem;
+}
+
+.narrative-dropdowns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.narrative-dropdown {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.narrative-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+}
+
+.narrative-dropdown-trigger:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.narrative-dropdown-trigger .col-label {
+  margin-bottom: 0;
+  flex: 1;
+}
+
+.narrative-dropdown-count {
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  min-width: 1rem;
+  text-align: center;
+}
+
+.narrative-dropdown-chevron {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  line-height: 1;
+  width: 1rem;
+  text-align: center;
+}
+
+.narrative-dropdown-panel {
+  margin: 0;
+  padding: 0 0.65rem 0.55rem 1.65rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  border-top: 1px solid var(--border);
+}
+
+.narrative-dropdown-panel li {
+  padding: 0.2rem 0;
 }
 
 .narrative-columns {
