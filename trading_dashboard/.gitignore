@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/*.db
+data/*.db-*
+data/_line100.txt
+frontend/node_modules/
+frontend/build/
+.DS_Store

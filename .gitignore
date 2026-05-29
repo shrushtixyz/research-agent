@@ -24,3 +24,7 @@ ENV/
 /doc/source/reference/api
 !yfinance.css
 !/doc/source/development/assets/branches.png
+
+# trading dashboard frontend assets (root *.css/*.html would otherwise exclude these)
+!trading_dashboard/**/*.css
+!trading_dashboard/**/*.html
